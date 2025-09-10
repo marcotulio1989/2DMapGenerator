@@ -11,6 +11,7 @@ import { MapActions } from '../actions/MapActions';
 import MapStore from '../stores/MapStore';
 import type { Point } from '../generic_modules/math';
 import type Quadtree from '../lib/quadtree';
+import { toIsometric } from '../generic_modules/projection';
 
 const GameCanvas: React.FC = () => {
     const canvasContainerRef = useRef<HTMLDivElement>(null);
@@ -54,8 +55,10 @@ const GameCanvas: React.FC = () => {
         const graphics = new PIXI.Graphics();
         graphics.beginFill(0x000000, 0);
         graphics.lineStyle(width, color);
-        graphics.moveTo(segment.r.start.x, segment.r.start.y);
-        graphics.lineTo(segment.r.end.x, segment.r.end.y);
+        const isoStart = toIsometric(segment.r.start);
+        const isoEnd = toIsometric(segment.r.end);
+        graphics.moveTo(isoStart.x, isoStart.y);
+        graphics.lineTo(isoEnd.x, isoEnd.y);
         graphics.endFill();
         return graphics;
     };
@@ -79,15 +82,18 @@ const GameCanvas: React.FC = () => {
     state.heatmap = heatmap || null;
         
         debugData.snaps?.forEach((point: Point) => {
-            const g = new PIXI.Graphics().beginFill(0x00FF00).drawCircle(point.x, point.y, 20).endFill();
+            const isoPoint = toIsometric(point);
+            const g = new PIXI.Graphics().beginFill(0x00FF00).drawCircle(isoPoint.x, isoPoint.y, 20).endFill();
             debugMapData.current?.addChild(g);
         });
         debugData.intersectionsRadius?.forEach((point: Point) => {
-            const g = new PIXI.Graphics().beginFill(0x0000FF).drawCircle(point.x, point.y, 20).endFill();
+            const isoPoint = toIsometric(point);
+            const g = new PIXI.Graphics().beginFill(0x0000FF).drawCircle(isoPoint.x, isoPoint.y, 20).endFill();
             debugMapData.current?.addChild(g);
         });
         debugData.intersections?.forEach((point: Point) => {
-            const g = new PIXI.Graphics().beginFill(0xFF0000).drawCircle(point.x, point.y, 20).endFill();
+            const isoPoint = toIsometric(point);
+            const g = new PIXI.Graphics().beginFill(0xFF0000).drawCircle(isoPoint.x, isoPoint.y, 20).endFill();
             debugMapData.current?.addChild(g);
         });
 
@@ -104,9 +110,10 @@ const GameCanvas: React.FC = () => {
 
         buildings.forEach(building => {
             const g = new PIXI.Graphics().beginFill(0x0C161F).lineStyle(5, 0x555555);
-            g.moveTo(building.corners[0].x, building.corners[0].y);
-            building.corners.slice(1).forEach(c => g.lineTo(c.x, c.y));
-            g.lineTo(building.corners[0].x, building.corners[0].y);
+            const isoCorners = building.corners.map(toIsometric);
+            g.moveTo(isoCorners[0].x, isoCorners[0].y);
+            isoCorners.slice(1).forEach(c => g.lineTo(c.x, c.y));
+            g.lineTo(isoCorners[0].x, isoCorners[0].y);
             dynamicDrawables.current?.addChild(g);
         });
 
